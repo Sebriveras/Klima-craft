@@ -179,7 +179,7 @@ pub fn plugins(server: &Endpoint, key: &str, req: PluginReq, limits: &NetLimits,
 fn connect(server: &Endpoint, limits: &NetLimits, timeout: Duration) -> Result<Ws, String> {
     let (stream, _, _) = open(server, timeout, limits)?;
     let (ws, _) = tungstenite::client::client_with_config(server.url(), stream, Some(config(limits.max_server_message)))
-        .map_err(|e| format!("{} doesn't answer as a FigCraft server: {e}", server.display()))?;
+        .map_err(|e| format!("{} doesn't answer as a Klima Kraft server: {e}", server.display()))?;
     // A publish uploads a whole file; a large project on a slow link can take several minutes to
     // receive and answer. The wait uses `request_reply_timeout`, not the session `idle_timeout`.
     ws.get_ref().set_read_timeout(Some(limits.request_reply_timeout)).map_err(|e| e.to_string())?;
@@ -250,7 +250,7 @@ mod tests {
             }
         });
         let limits = NetLimits { idle_timeout: idle, ..NetLimits::default() };
-        let server = Endpoint { host: addr.to_string(), path: "/".into(), secure: false };
+        let server = Endpoint { host: addr.to_string(), path: "/".into(), secure: false, cert: None };
         let ws = connect(&server, &limits, Duration::from_secs(2)).unwrap();
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
@@ -274,7 +274,7 @@ mod tests {
             }
         });
         let limits = NetLimits { request_reply_timeout: Duration::from_millis(400), ..NetLimits::default() };
-        let server = Endpoint { host: addr.to_string(), path: "/".into(), secure: false };
+        let server = Endpoint { host: addr.to_string(), path: "/".into(), secure: false, cert: None };
         let mut ws = connect(&server, &limits, Duration::from_secs(2)).unwrap();
         let started = std::time::Instant::now();
         assert!(reply::<()>(&mut ws, &limits, |_| None).is_err());
